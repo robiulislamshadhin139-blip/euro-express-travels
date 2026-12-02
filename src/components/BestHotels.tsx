@@ -26,74 +26,41 @@ export default function BestHotels({ hotels, onBookHotel }: BestHotelsProps) {
     return DEFAULT_HOTELS;
   }, [hotels]);
 
-  const canSeamlessLoop = activeHotels.length >= 4;
+  const canSeamlessLoop = activeHotels.length >= 2;
 
   const displayHotels = useMemo(() => {
-    return canSeamlessLoop ? [...activeHotels, ...activeHotels] : activeHotels;
+    return canSeamlessLoop
+      ? [...activeHotels, ...activeHotels, ...activeHotels]
+      : activeHotels;
   }, [activeHotels, canSeamlessLoop]);
 
   const stepCarousel = useCallback((direction: 'next' | 'prev' = 'next') => {
     const container = scrollRef.current;
     if (!container) return;
 
-    const { scrollLeft, scrollWidth, clientWidth } = container;
-    if (scrollWidth <= clientWidth + 4) return;
-
     const cards = Array.from(container.children) as HTMLElement[];
-    if (cards.length === 0) return;
+    if (cards.length < 2) return;
 
-    const baseOffset = cards[0].offsetLeft;
-    const itemCount = activeHotels.length;
-    const cycleWidth = canSeamlessLoop && cards[itemCount]
-      ? cards[itemCount].offsetLeft - baseOffset
-      : 0;
+    const stepSize = cards[1].offsetLeft - cards[0].offsetLeft;
+    if (stepSize <= 0) return;
+
+    const N = activeHotels.length;
+    const cycleWidth = N * stepSize;
 
     if (direction === 'next') {
-      if (canSeamlessLoop && cycleWidth > 0 && scrollLeft >= cycleWidth - 8) {
-        // Instantly reset to equivalent position in first cycle without visual jump
-        container.scrollLeft = Math.max(0, scrollLeft - cycleWidth);
-        window.requestAnimationFrame(() => {
-          const currentLeft = container.scrollLeft;
-          const nextCard = cards.find((card) => card.offsetLeft - baseOffset > currentLeft + 8);
-          if (nextCard) {
-            container.scrollTo({ left: nextCard.offsetLeft - baseOffset, behavior: 'smooth' });
-          }
-        });
-        return;
+      // Seamlessly normalize position back by cycleWidth before moving forward
+      if (canSeamlessLoop && container.scrollLeft >= cycleWidth - 5) {
+        container.scrollLeft = container.scrollLeft - cycleWidth;
       }
 
-      if (!canSeamlessLoop && scrollLeft + clientWidth >= scrollWidth - 10) {
-        container.scrollTo({ left: 0, behavior: 'smooth' });
-        return;
-      }
-
-      const nextCard = cards.find((card) => card.offsetLeft - baseOffset > scrollLeft + 8);
-      if (nextCard) {
-        container.scrollTo({ left: nextCard.offsetLeft - baseOffset, behavior: 'smooth' });
-      }
+      const target = container.scrollLeft + stepSize;
+      container.scrollTo({ left: target, behavior: 'smooth' });
     } else {
-      if (canSeamlessLoop && cycleWidth > 0 && scrollLeft <= 8) {
-        container.scrollLeft = cycleWidth;
-        window.requestAnimationFrame(() => {
-          const prevCard = cards[itemCount - 1];
-          if (prevCard) {
-            container.scrollTo({ left: prevCard.offsetLeft - baseOffset, behavior: 'smooth' });
-          }
-        });
-        return;
+      if (canSeamlessLoop && container.scrollLeft <= 5) {
+        container.scrollLeft = container.scrollLeft + cycleWidth;
       }
-
-      if (!canSeamlessLoop && scrollLeft <= 10) {
-        container.scrollTo({ left: scrollWidth - clientWidth, behavior: 'smooth' });
-        return;
-      }
-
-      const prevCards = cards.filter((card) => card.offsetLeft - baseOffset < scrollLeft - 8);
-      const prevCard = prevCards[prevCards.length - 1];
-      container.scrollTo({
-        left: prevCard ? prevCard.offsetLeft - baseOffset : 0,
-        behavior: 'smooth',
-      });
+      const target = Math.max(0, container.scrollLeft - stepSize);
+      container.scrollTo({ left: target, behavior: 'smooth' });
     }
   }, [activeHotels.length, canSeamlessLoop]);
 
@@ -107,7 +74,7 @@ export default function BestHotels({ hotels, onBookHotel }: BestHotelsProps) {
 
     const interval = window.setInterval(() => {
       stepCarousel('next');
-    }, 2000);
+    }, 2200);
 
     return () => window.clearInterval(interval);
   }, [isPaused, activeHotels.length, stepCarousel]);

@@ -21,10 +21,11 @@ button, a, input, select, textarea {
 /* Super smooth horizontal momentum scrolling */
 .smooth-horizontal-scroll {
   -webkit-overflow-scrolling: touch;
-  scroll-behavior: smooth;
-  scroll-snap-type: x mandatory;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
 }
 .smooth-horizontal-scroll::-webkit-scrollbar {
   display: none;
 }
+
 

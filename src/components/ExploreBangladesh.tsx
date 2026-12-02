@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MapPin } from 'lucide-react';
 import { DestinationDeal } from '../types';
 import { DEFAULT_EXPLORE_BANGLADESH } from '../utils/defaultExploreBangladesh';
@@ -29,74 +29,69 @@ export default function ExploreBangladesh({
     return DEFAULT_EXPLORE_BANGLADESH;
   }, [exploreDestinations]);
 
-  const canSeamlessLoop = activeDestinations.length >= 3;
+  const [activeDot, setActiveDot] = useState(0);
+
+  const canSeamlessLoop = activeDestinations.length >= 2;
 
   const displayDestinations = useMemo(() => {
-    return canSeamlessLoop ? [...activeDestinations, ...activeDestinations] : activeDestinations;
+    return canSeamlessLoop
+      ? [...activeDestinations, ...activeDestinations, ...activeDestinations]
+      : activeDestinations;
   }, [activeDestinations, canSeamlessLoop]);
 
-  const stepCarousel = (direction: 'next' | 'prev' = 'next') => {
+  const handleScroll = useCallback(() => {
+    const container = scrollRef.current;
+    if (!container) return;
+    const cards = Array.from(container.children) as HTMLElement[];
+    if (cards.length < 2) return;
+    const stepSize = cards[1].offsetLeft - cards[0].offsetLeft;
+    if (stepSize <= 0) return;
+    const N = activeDestinations.length;
+    const rawIndex = Math.round(container.scrollLeft / stepSize);
+    setActiveDot(((rawIndex % N) + N) % N);
+  }, [activeDestinations.length]);
+
+  const stepCarousel = useCallback((direction: 'next' | 'prev' = 'next') => {
     const container = scrollRef.current;
     if (!container) return;
 
-    const { scrollLeft, scrollWidth, clientWidth } = container;
-    if (scrollWidth <= clientWidth + 4) return;
-
     const cards = Array.from(container.children) as HTMLElement[];
-    if (cards.length === 0) return;
+    if (cards.length < 2) return;
 
-    const baseOffset = cards[0].offsetLeft;
-    const itemCount = activeDestinations.length;
-    const cycleWidth = canSeamlessLoop && cards[itemCount]
-      ? cards[itemCount].offsetLeft - baseOffset
-      : 0;
+    const stepSize = cards[1].offsetLeft - cards[0].offsetLeft;
+    if (stepSize <= 0) return;
+
+    const N = activeDestinations.length;
+    const cycleWidth = N * stepSize;
 
     if (direction === 'next') {
-      if (canSeamlessLoop && cycleWidth > 0 && scrollLeft >= cycleWidth - 8) {
-        container.scrollLeft = Math.max(0, scrollLeft - cycleWidth);
-        window.requestAnimationFrame(() => {
-          const currentLeft = container.scrollLeft;
-          const nextCard = cards.find((card) => card.offsetLeft - baseOffset > currentLeft + 8);
-          if (nextCard) {
-            container.scrollTo({ left: nextCard.offsetLeft - baseOffset, behavior: 'smooth' });
-          }
-        });
-        return;
+      // Seamlessly normalize position back by cycleWidth before moving forward
+      if (canSeamlessLoop && container.scrollLeft >= cycleWidth - 5) {
+        container.scrollLeft = container.scrollLeft - cycleWidth;
       }
 
-      if (!canSeamlessLoop && scrollLeft + clientWidth >= scrollWidth - 10) {
-        container.scrollTo({ left: 0, behavior: 'smooth' });
-        return;
-      }
-
-      const nextCard = cards.find((card) => card.offsetLeft - baseOffset > scrollLeft + 8);
-      if (nextCard) {
-        container.scrollTo({ left: nextCard.offsetLeft - baseOffset, behavior: 'smooth' });
-      }
+      const target = container.scrollLeft + stepSize;
+      container.scrollTo({ left: target, behavior: 'smooth' });
     } else {
-      if (canSeamlessLoop && cycleWidth > 0 && scrollLeft <= 8) {
-        container.scrollLeft = cycleWidth;
-        window.requestAnimationFrame(() => {
-          const prevCard = cards[itemCount - 1];
-          if (prevCard) {
-            container.scrollTo({ left: prevCard.offsetLeft - baseOffset, behavior: 'smooth' });
-          }
-        });
-        return;
+      if (canSeamlessLoop && container.scrollLeft <= 5) {
+        container.scrollLeft = container.scrollLeft + cycleWidth;
       }
-
-      if (!canSeamlessLoop && scrollLeft <= 10) {
-        container.scrollTo({ left: scrollWidth - clientWidth, behavior: 'smooth' });
-        return;
-      }
-
-      const prevCards = cards.filter((card) => card.offsetLeft - baseOffset < scrollLeft - 8);
-      const prevCard = prevCards[prevCards.length - 1];
-      container.scrollTo({
-        left: prevCard ? prevCard.offsetLeft - baseOffset : 0,
-        behavior: 'smooth',
-      });
+      const target = Math.max(0, container.scrollLeft - stepSize);
+      container.scrollTo({ left: target, behavior: 'smooth' });
     }
+  }, [activeDestinations.length, canSeamlessLoop]);
+
+  const scrollToDot = (idx: number) => {
+    const container = scrollRef.current;
+    if (!container) return;
+    const cards = Array.from(container.children) as HTMLElement[];
+    if (cards.length < 2) return;
+    const stepSize = cards[1].offsetLeft - cards[0].offsetLeft;
+    const N = activeDestinations.length;
+    const cycleWidth = N * stepSize;
+    const baseCycle = Math.floor(container.scrollLeft / cycleWidth) * cycleWidth;
+    container.scrollTo({ left: baseCycle + idx * stepSize, behavior: 'smooth' });
+    setActiveDot(idx);
   };
 
   useEffect(() => {
@@ -109,7 +104,7 @@ export default function ExploreBangladesh({
 
     const interval = window.setInterval(() => {
       stepCarousel('next');
-    }, 2000);
+    }, 2200);
 
     return () => window.clearInterval(interval);
   }, [isPaused, activeDestinations.length, stepCarousel]);
@@ -134,6 +129,7 @@ export default function ExploreBangladesh({
         {/* Single-Row Continuous Smooth Auto-Scrolling Carousel */}
         <div
           ref={scrollRef}
+          onScroll={handleScroll}
           onMouseEnter={() => setIsPaused(true)}
           onMouseLeave={() => setIsPaused(false)}
           onTouchStart={() => setIsPaused(true)}
@@ -189,20 +185,12 @@ export default function ExploreBangladesh({
         {activeDestinations.length > 1 && (
           <div className="flex items-center justify-center gap-2.5 mt-6 sm:mt-8">
             {activeDestinations.map((dest, idx) => {
-              const activeIndex = Math.round(scrollRef.current ? scrollRef.current.scrollLeft / (scrollRef.current.clientWidth / 2) : 0) % activeDestinations.length;
-              const isCurrent = idx === (activeIndex % activeDestinations.length);
+              const isCurrent = idx === activeDot;
               return (
                 <button
                   key={dest.id}
                   type="button"
-                  onClick={() => {
-                    const container = scrollRef.current;
-                    if (!container) return;
-                    const cards = Array.from(container.children) as HTMLElement[];
-                    if (cards[idx]) {
-                      container.scrollTo({ left: cards[idx].offsetLeft - cards[0].offsetLeft, behavior: 'smooth' });
-                    }
-                  }}
+                  onClick={() => scrollToDot(idx)}
                   aria-label={`Go to ${dest.name}`}
                   className="relative p-1 focus:outline-none cursor-pointer"
                 >
