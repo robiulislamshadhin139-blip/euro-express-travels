@@ -11,6 +11,24 @@ export interface Service {
   imageUrl?: string;
 }
 
+export interface HotelDeal {
+  id: string;
+  name: string;
+  location: string;
+  region: string;
+  rating: number;
+  reviewCount: number;
+  imageUrl: string;
+  stayType: string;
+}
+
+export interface DestinationDeal {
+  id: string;
+  name: string;
+  subtitle: string;
+  imageUrl: string;
+}
+
 export interface TeamMember {
   id: string;
   name: string;
@@ -76,6 +94,9 @@ export interface SiteConfig {
   adminEmails?: string[];
   aboutConfig?: AboutConfig;
   cloudinaryConfig?: CloudinaryConfig;
+  hotels?: HotelDeal[];
+  destinations?: DestinationDeal[];
+  exploreDestinations?: DestinationDeal[];
 }
 
 export interface Review {

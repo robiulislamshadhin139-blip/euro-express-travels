@@ -16,8 +16,11 @@ import {
 } from 'lucide-react';
 import AdminDigitalDashboard from './AdminDigitalDashboard';
 import AdminDocumentsTab from './AdminDocumentsTab';
-import { Service, SiteConfig, Review, TeamMember, FAQItem, AboutConfig, INITIAL_TEAM, INITIAL_FAQS, INITIAL_ABOUT_CONFIG, INITIAL_CONFIG } from '../types';
+import { Service, SiteConfig, Review, TeamMember, FAQItem, AboutConfig, HotelDeal, DestinationDeal, INITIAL_TEAM, INITIAL_FAQS, INITIAL_ABOUT_CONFIG, INITIAL_CONFIG } from '../types';
 import { uploadFileToCloudinary } from '../utils/cloudinary';
+import { DEFAULT_HOTELS } from '../utils/defaultHotels';
+import { DEFAULT_DESTINATIONS } from '../utils/defaultDestinations';
+import { DEFAULT_EXPLORE_BANGLADESH } from '../utils/defaultExploreBangladesh';
 import { db, auth, secondaryAuth, googleProvider } from '../lib/firebase';
 import { collection, query, orderBy, onSnapshot, deleteDoc, doc, setDoc } from 'firebase/firestore';
 import { 
@@ -85,8 +88,17 @@ export default function AdminPanel({ config, services, reviews, team = INITIAL_T
   const [localReviews, setLocalReviews] = useState(reviews);
   const [localTeam, setLocalTeam] = useState<TeamMember[]>(team);
   const [localFaqs, setLocalFaqs] = useState<FAQItem[]>(faqs);
+  const [localHotels, setLocalHotels] = useState<HotelDeal[]>(() =>
+    Array.isArray(config.hotels) ? config.hotels : DEFAULT_HOTELS
+  );
+  const [localDestinations, setLocalDestinations] = useState<DestinationDeal[]>(() =>
+    Array.isArray(config.destinations) ? config.destinations : DEFAULT_DESTINATIONS
+  );
+  const [localExploreDestinations, setLocalExploreDestinations] = useState<DestinationDeal[]>(() =>
+    Array.isArray(config.exploreDestinations) ? config.exploreDestinations : DEFAULT_EXPLORE_BANGLADESH
+  );
 
-  type TabType = 'dashboard' | 'inquiries' | 'documents' | 'team' | 'services' | 'about' | 'faqs' | 'config';
+  type TabType = 'dashboard' | 'inquiries' | 'documents' | 'team' | 'services' | 'hotels' | 'destinations' | 'explore' | 'about' | 'faqs' | 'config';
   const [activeTab, setActiveTab] = useState<TabType>('dashboard');
   
   const [inquiries, setInquiries] = useState<Inquiry[]>([]);
@@ -96,6 +108,9 @@ export default function AdminPanel({ config, services, reviews, team = INITIAL_T
   
   const [isSaving, setIsSaving] = useState(false);
   const [isUploadingBanner, setIsUploadingBanner] = useState(false);
+  const [uploadingHotelId, setUploadingHotelId] = useState<string | null>(null);
+  const [uploadingDestinationId, setUploadingDestinationId] = useState<string | null>(null);
+  const [uploadingExploreId, setUploadingExploreId] = useState<string | null>(null);
   const [confirmDialog, setConfirmDialog] = useState<{isOpen: boolean, message: string, onConfirm: () => void} | null>(null);
   const [saveSuccessMsg, setSaveSuccessMsg] = useState<string | null>(null);
 
@@ -148,7 +163,18 @@ export default function AdminPanel({ config, services, reviews, team = INITIAL_T
   }, [user]);
 
   // Sync local states when props change
-  useEffect(() => { setLocalConfig(config); }, [config]);
+  useEffect(() => {
+    setLocalConfig(config);
+    if (Array.isArray(config.hotels)) {
+      setLocalHotels(config.hotels);
+    }
+    if (Array.isArray(config.destinations)) {
+      setLocalDestinations(config.destinations);
+    }
+    if (Array.isArray(config.exploreDestinations)) {
+      setLocalExploreDestinations(config.exploreDestinations);
+    }
+  }, [config]);
   useEffect(() => { setLocalServices(services); }, [services]);
   useEffect(() => { setLocalReviews(reviews); }, [reviews]);
   useEffect(() => { setLocalTeam(team); }, [team]);
@@ -381,6 +407,167 @@ export default function AdminPanel({ config, services, reviews, team = INITIAL_T
       icon: 'Globe',
     };
     setLocalServices([newService, ...localServices]);
+  };
+
+  // Hotel Deals Management (saved inside settings/config.hotels)
+  const addHotel = () => {
+    const newHotel: HotelDeal = {
+      id: `hotel-${Date.now()}`,
+      name: 'New Luxury Hotel & Resort',
+      location: 'Dhaka, Bangladesh',
+      region: 'Dhaka',
+      rating: 5,
+      reviewCount: 120,
+      imageUrl: '',
+      stayType: 'Luxury Hotel',
+    };
+    setLocalHotels([newHotel, ...localHotels]);
+  };
+
+  const deleteHotel = (id: string) => {
+    setConfirmDialog({
+      isOpen: true,
+      message: 'Are you sure you want to delete this hotel deal?',
+      onConfirm: async () => {
+        const updatedHotels = localHotels.filter(h => h.id !== id);
+        setLocalHotels(updatedHotels);
+        try {
+          await setDoc(doc(db, 'settings', 'config'), { hotels: updatedHotels }, { merge: true });
+          setLocalConfig(prev => ({ ...prev, hotels: updatedHotels }));
+          showNotification('Hotel removed and updated in Firebase!');
+        } catch (error: any) {
+          console.error("Error deleting hotel:", error);
+          showNotification(`Failed to delete hotel: ${error.message}`);
+        }
+      }
+    });
+  };
+
+  const saveAllHotels = async () => {
+    setIsSaving(true);
+    try {
+      const cleanedHotels = localHotels.map(h => ({
+        ...h,
+        name: h.name.trim() || 'Hotel Deal',
+        location: h.location.trim() || 'Bangladesh',
+        region: h.region.trim() || 'Dhaka',
+        rating: Math.min(5, Math.max(1, Number(h.rating) || 5)),
+        reviewCount: Math.max(0, Number(h.reviewCount) || 0),
+        imageUrl: h.imageUrl || '',
+        stayType: h.stayType?.trim() || 'Hotel & Resort'
+      }));
+      await setDoc(doc(db, 'settings', 'config'), { hotels: cleanedHotels }, { merge: true });
+      setLocalConfig(prev => ({ ...prev, hotels: cleanedHotels }));
+      setLocalHotels(cleanedHotels);
+      showNotification('Best Hotels section saved and published to website!');
+    } catch (error: any) {
+      console.error("Error saving hotels:", error);
+      showNotification(`Failed to save hotels: ${error.message}`);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  // Popular Destinations Management (saved inside settings/config.destinations)
+  const addDestination = () => {
+    const newDest: DestinationDeal = {
+      id: `dest-${Date.now()}`,
+      name: 'New Destination',
+      subtitle: '100+ Hotels Available',
+      imageUrl: '',
+    };
+    setLocalDestinations([newDest, ...localDestinations]);
+  };
+
+  const deleteDestination = (id: string) => {
+    setConfirmDialog({
+      isOpen: true,
+      message: 'Are you sure you want to delete this destination?',
+      onConfirm: async () => {
+        const updatedDestinations = localDestinations.filter(d => d.id !== id);
+        setLocalDestinations(updatedDestinations);
+        try {
+          await setDoc(doc(db, 'settings', 'config'), { destinations: updatedDestinations }, { merge: true });
+          setLocalConfig(prev => ({ ...prev, destinations: updatedDestinations }));
+          showNotification('Destination removed and updated in Firebase!');
+        } catch (error: any) {
+          console.error("Error deleting destination:", error);
+          showNotification(`Failed to delete destination: ${error.message}`);
+        }
+      }
+    });
+  };
+
+  const saveAllDestinations = async () => {
+    setIsSaving(true);
+    try {
+      const cleanedDestinations = localDestinations.map(d => ({
+        ...d,
+        name: d.name.trim() || 'Destination',
+        subtitle: d.subtitle.trim() || 'Travel Packages Available',
+        imageUrl: d.imageUrl || ''
+      }));
+      await setDoc(doc(db, 'settings', 'config'), { destinations: cleanedDestinations }, { merge: true });
+      setLocalConfig(prev => ({ ...prev, destinations: cleanedDestinations }));
+      setLocalDestinations(cleanedDestinations);
+      showNotification('Popular Destinations section saved and published to website!');
+    } catch (error: any) {
+      console.error("Error saving destinations:", error);
+      showNotification(`Failed to save destinations: ${error.message}`);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  // Explore Bangladesh Management (saved inside settings/config.exploreDestinations)
+  const addExploreDestination = () => {
+    const newExp: DestinationDeal = {
+      id: `exp-${Date.now()}`,
+      name: 'New Location',
+      subtitle: '50+ Hotels Available',
+      imageUrl: '',
+    };
+    setLocalExploreDestinations([newExp, ...localExploreDestinations]);
+  };
+
+  const deleteExploreDestination = (id: string) => {
+    setConfirmDialog({
+      isOpen: true,
+      message: 'Are you sure you want to delete this location?',
+      onConfirm: async () => {
+        const updated = localExploreDestinations.filter(d => d.id !== id);
+        setLocalExploreDestinations(updated);
+        try {
+          await setDoc(doc(db, 'settings', 'config'), { exploreDestinations: updated }, { merge: true });
+          setLocalConfig(prev => ({ ...prev, exploreDestinations: updated }));
+          showNotification('Location removed and updated in Firebase!');
+        } catch (error: any) {
+          console.error("Error deleting location:", error);
+          showNotification(`Failed to delete: ${error.message}`);
+        }
+      }
+    });
+  };
+
+  const saveAllExploreDestinations = async () => {
+    setIsSaving(true);
+    try {
+      const cleaned = localExploreDestinations.map(d => ({
+        ...d,
+        name: d.name.trim() || 'Location',
+        subtitle: d.subtitle.trim() || 'Hotels Available',
+        imageUrl: d.imageUrl || ''
+      }));
+      await setDoc(doc(db, 'settings', 'config'), { exploreDestinations: cleaned }, { merge: true });
+      setLocalConfig(prev => ({ ...prev, exploreDestinations: cleaned }));
+      setLocalExploreDestinations(cleaned);
+      showNotification('Explore Bangladesh section saved and published to website!');
+    } catch (error: any) {
+      console.error("Error saving explore destinations:", error);
+      showNotification(`Failed to save: ${error.message}`);
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   // Save Team Members to Firestore
@@ -1075,6 +1262,51 @@ export default function AdminPanel({ config, services, reviews, team = INITIAL_T
             </button>
 
             <button
+              onClick={() => setActiveTab('hotels')}
+              className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition-all whitespace-nowrap cursor-pointer ${
+                activeTab === 'hotels'
+                  ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20'
+                  : 'text-slate-600 hover:bg-slate-100'
+              }`}
+            >
+              <Hotel className="w-4 h-4" />
+              <span>Best Hotels</span>
+              <span className={`ml-auto text-[10px] font-bold opacity-80 ${activeTab === 'hotels' ? 'text-white' : 'text-slate-400'}`}>
+                {localHotels.length}
+              </span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab('destinations')}
+              className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition-all whitespace-nowrap cursor-pointer ${
+                activeTab === 'destinations'
+                  ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20'
+                  : 'text-slate-600 hover:bg-slate-100'
+              }`}
+            >
+              <MapPin className="w-4 h-4" />
+              <span>Destinations</span>
+              <span className={`ml-auto text-[10px] font-bold opacity-80 ${activeTab === 'destinations' ? 'text-white' : 'text-slate-400'}`}>
+                {localDestinations.length}
+              </span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab('explore')}
+              className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition-all whitespace-nowrap cursor-pointer ${
+                activeTab === 'explore'
+                  ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20'
+                  : 'text-slate-600 hover:bg-slate-100'
+              }`}
+            >
+              <Globe className="w-4 h-4" />
+              <span>Explore BD</span>
+              <span className={`ml-auto text-[10px] font-bold opacity-80 ${activeTab === 'explore' ? 'text-white' : 'text-slate-400'}`}>
+                {localExploreDestinations.length}
+              </span>
+            </button>
+
+            <button
               onClick={() => setActiveTab('about')}
               className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition-all whitespace-nowrap cursor-pointer ${
                 activeTab === 'about'
@@ -1648,6 +1880,540 @@ export default function AdminPanel({ config, services, reviews, team = INITIAL_T
                           <Save className="w-3.5 h-3.5" />
                           <span>Save Service</span>
                         </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* ================= TAB 3B: BEST HOTELS MANAGEMENT ================= */}
+            {activeTab === 'hotels' && (
+              <div className="space-y-6">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <h3 className="text-xl font-black text-slate-900">Best Hotels for Your Next Trip</h3>
+                    <p className="text-xs text-slate-500">Add, edit, or upload custom photos for the featured hotels and resorts on your homepage.</p>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={addHotel}
+                      className="flex items-center gap-1.5 px-4 py-2 bg-slate-900 hover:bg-blue-600 text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer"
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>Add Hotel</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={saveAllHotels}
+                      disabled={isSaving}
+                      className="flex items-center gap-1.5 px-5 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-blue-500/20 cursor-pointer"
+                    >
+                      <Save className="w-4 h-4" />
+                      <span>{isSaving ? 'Saving...' : 'Save All Hotels'}</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {localHotels.map((hotel, index) => (
+                    <div
+                      key={hotel.id}
+                      className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs space-y-3"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+                          Hotel #{index + 1}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => deleteHotel(hotel.id)}
+                          className="text-slate-400 hover:text-red-600 p-1 rounded-lg transition-colors cursor-pointer"
+                          title="Delete hotel"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+
+                      {/* Image Preview + Direct Photo Upload */}
+                      <div className="space-y-2">
+                        <label className="text-[10px] font-bold uppercase text-slate-400 block">Hotel Photo</label>
+                        {hotel.imageUrl && (
+                          <div className="relative w-full h-40 rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
+                            <img
+                              src={hotel.imageUrl}
+                              alt={hotel.name}
+                              className="w-full h-full object-cover"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setLocalHotels(localHotels.map(h => h.id === hotel.id ? { ...h, imageUrl: '' } : h));
+                              }}
+                              className="absolute top-2 right-2 bg-red-500 text-white p-1.5 rounded-lg hover:bg-red-600 transition-colors shadow-sm cursor-pointer"
+                              title="Remove Photo"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        )}
+
+                        <label
+                          className={`flex items-center justify-center gap-2 px-4 py-2.5 border-2 border-dashed ${
+                            uploadingHotelId === hotel.id
+                              ? 'border-blue-300 bg-blue-50 text-blue-600'
+                              : 'border-slate-300 hover:border-blue-400 bg-slate-50 hover:bg-blue-50/50 text-slate-600 hover:text-blue-700'
+                          } rounded-xl cursor-pointer transition-all`}
+                        >
+                          {uploadingHotelId === hotel.id ? (
+                            <>
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                              <span className="text-xs font-bold">Uploading &amp; Optimizing Photo...</span>
+                            </>
+                          ) : (
+                            <>
+                              <Upload className="w-4 h-4" />
+                              <span className="text-xs font-bold">
+                                {hotel.imageUrl ? 'Change Hotel Photo (Upload)' : 'Upload Hotel Photo'}
+                              </span>
+                            </>
+                          )}
+                          <input
+                            type="file"
+                            className="hidden"
+                            accept="image/*"
+                            disabled={uploadingHotelId === hotel.id}
+                            onChange={async (e) => {
+                              const file = e.target.files?.[0];
+                              if (!file) return;
+                              setUploadingHotelId(hotel.id);
+                              try {
+                                const cloudName = localConfig.cloudinaryConfig?.cloudName || 'lbbij0gf';
+                                const uploadPreset = localConfig.cloudinaryConfig?.uploadPreset || 'euro_docs';
+                                const result = await uploadFileToCloudinary(file, cloudName, uploadPreset, 'hotels');
+                                setLocalHotels(prev =>
+                                  prev.map(h => h.id === hotel.id ? { ...h, imageUrl: result.secure_url } : h)
+                                );
+                                showNotification(`Photo uploaded for "${hotel.name}"! Click "Save All Hotels" to publish.`);
+                              } catch (error: any) {
+                                console.error('Hotel photo upload failed:', error);
+                                alert(`Upload failed: ${error.message}`);
+                              } finally {
+                                setUploadingHotelId(null);
+                                e.target.value = '';
+                              }
+                            }}
+                          />
+                        </label>
+
+                        <input
+                          type="text"
+                          value={hotel.imageUrl || ''}
+                          onChange={(e) => {
+                            setLocalHotels(localHotels.map(h => h.id === hotel.id ? { ...h, imageUrl: e.target.value } : h));
+                          }}
+                          placeholder="Or paste Image URL (https://...)"
+                          className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-[11px] font-medium text-slate-800 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="text-[10px] font-bold uppercase text-slate-400">Hotel / Resort Name</label>
+                          <input
+                            type="text"
+                            value={hotel.name}
+                            onChange={(e) => {
+                              setLocalHotels(localHotels.map(h => h.id === hotel.id ? { ...h, name: e.target.value } : h));
+                            }}
+                            className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[10px] font-bold uppercase text-slate-400">City / Filter Region</label>
+                          <input
+                            type="text"
+                            value={hotel.region}
+                            placeholder="e.g. Sylhet, Cox's Bazar, Gazipur"
+                            onChange={(e) => {
+                              setLocalHotels(localHotels.map(h => h.id === hotel.id ? { ...h, region: e.target.value } : h));
+                            }}
+                            className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                        <div className="col-span-2 sm:col-span-1">
+                          <label className="text-[10px] font-bold uppercase text-slate-400">Full Location</label>
+                          <input
+                            type="text"
+                            value={hotel.location}
+                            onChange={(e) => {
+                              setLocalHotels(localHotels.map(h => h.id === hotel.id ? { ...h, location: e.target.value } : h));
+                            }}
+                            className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[10px] font-bold uppercase text-slate-400">Star Rating (1-5)</label>
+                          <input
+                            type="number"
+                            min={1}
+                            max={5}
+                            step={0.5}
+                            value={hotel.rating}
+                            onChange={(e) => {
+                              setLocalHotels(localHotels.map(h => h.id === hotel.id ? { ...h, rating: Number(e.target.value) } : h));
+                            }}
+                            className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[10px] font-bold uppercase text-slate-400">Reviews Count</label>
+                          <input
+                            type="number"
+                            min={0}
+                            value={hotel.reviewCount}
+                            onChange={(e) => {
+                              setLocalHotels(localHotels.map(h => h.id === hotel.id ? { ...h, reviewCount: Number(e.target.value) } : h));
+                            }}
+                            className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* ================= TAB 3C: POPULAR DESTINATIONS MANAGEMENT ================= */}
+            {activeTab === 'destinations' && (
+              <div className="space-y-6">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <h3 className="text-xl font-black text-slate-900">Most Popular Destinations</h3>
+                    <p className="text-xs text-slate-500">Add, edit, or upload photos for the auto-scrolling 3D destinations showcase above Our Services.</p>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={addDestination}
+                      className="flex items-center gap-1.5 px-4 py-2 bg-slate-900 hover:bg-blue-600 text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer"
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>Add Destination</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={saveAllDestinations}
+                      disabled={isSaving}
+                      className="flex items-center gap-1.5 px-5 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-blue-500/20 cursor-pointer"
+                    >
+                      <Save className="w-4 h-4" />
+                      <span>{isSaving ? 'Saving...' : 'Save All Destinations'}</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {localDestinations.map((dest, index) => (
+                    <div
+                      key={dest.id}
+                      className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs space-y-3"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+                          Destination #{index + 1}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => deleteDestination(dest.id)}
+                          className="text-slate-400 hover:text-red-600 p-1 rounded-lg transition-colors cursor-pointer"
+                          title="Delete destination"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+
+                      {/* Image Preview + Direct Photo Upload */}
+                      <div className="space-y-2">
+                        <label className="text-[10px] font-bold uppercase text-slate-400 block">Destination Photo</label>
+                        {dest.imageUrl && (
+                          <div className="relative w-full h-44 rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
+                            <img
+                              src={dest.imageUrl}
+                              alt={dest.name}
+                              className="w-full h-full object-cover"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setLocalDestinations(localDestinations.map(d => d.id === dest.id ? { ...d, imageUrl: '' } : d));
+                              }}
+                              className="absolute top-2 right-2 bg-red-500 text-white p-1.5 rounded-lg hover:bg-red-600 transition-colors shadow-sm cursor-pointer"
+                              title="Remove Photo"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        )}
+
+                        <label
+                          className={`flex items-center justify-center gap-2 px-4 py-2.5 border-2 border-dashed ${
+                            uploadingDestinationId === dest.id
+                              ? 'border-blue-300 bg-blue-50 text-blue-600'
+                              : 'border-slate-300 hover:border-blue-400 bg-slate-50 hover:bg-blue-50/50 text-slate-600 hover:text-blue-700'
+                          } rounded-xl cursor-pointer transition-all`}
+                        >
+                          {uploadingDestinationId === dest.id ? (
+                            <>
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                              <span className="text-xs font-bold">Uploading &amp; Optimizing Photo...</span>
+                            </>
+                          ) : (
+                            <>
+                              <Upload className="w-4 h-4" />
+                              <span className="text-xs font-bold">
+                                {dest.imageUrl ? 'Change Destination Photo (Upload)' : 'Upload Destination Photo'}
+                              </span>
+                            </>
+                          )}
+                          <input
+                            type="file"
+                            className="hidden"
+                            accept="image/*"
+                            disabled={uploadingDestinationId === dest.id}
+                            onChange={async (e) => {
+                              const file = e.target.files?.[0];
+                              if (!file) return;
+                              setUploadingDestinationId(dest.id);
+                              try {
+                                const cloudName = localConfig.cloudinaryConfig?.cloudName || 'lbbij0gf';
+                                const uploadPreset = localConfig.cloudinaryConfig?.uploadPreset || 'euro_docs';
+                                const result = await uploadFileToCloudinary(file, cloudName, uploadPreset, 'destinations');
+                                setLocalDestinations(prev =>
+                                  prev.map(d => d.id === dest.id ? { ...d, imageUrl: result.secure_url } : d)
+                                );
+                                showNotification(`Photo uploaded for "${dest.name}"! Click "Save All Destinations" to publish.`);
+                              } catch (error: any) {
+                                console.error('Destination photo upload failed:', error);
+                                alert(`Upload failed: ${error.message}`);
+                              } finally {
+                                setUploadingDestinationId(null);
+                                e.target.value = '';
+                              }
+                            }}
+                          />
+                        </label>
+
+                        <input
+                          type="text"
+                          value={dest.imageUrl || ''}
+                          onChange={(e) => {
+                            setLocalDestinations(localDestinations.map(d => d.id === dest.id ? { ...d, imageUrl: e.target.value } : d));
+                          }}
+                          placeholder="Or paste Image URL (https://...)"
+                          className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-[11px] font-medium text-slate-800 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="text-[10px] font-bold uppercase text-slate-400">Destination Name</label>
+                          <input
+                            type="text"
+                            value={dest.name}
+                            placeholder="e.g. Kuala Lumpur, Maafushi"
+                            onChange={(e) => {
+                              setLocalDestinations(localDestinations.map(d => d.id === dest.id ? { ...d, name: e.target.value } : d));
+                            }}
+                            className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[10px] font-bold uppercase text-slate-400">Subtitle / Availability Text</label>
+                          <input
+                            type="text"
+                            value={dest.subtitle}
+                            placeholder="e.g. 2,464 Hotels Available"
+                            onChange={(e) => {
+                              setLocalDestinations(localDestinations.map(d => d.id === dest.id ? { ...d, subtitle: e.target.value } : d));
+                            }}
+                            className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* ================= TAB 3D: EXPLORE BANGLADESH MANAGEMENT ================= */}
+            {activeTab === 'explore' && (
+              <div className="space-y-6">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <h3 className="text-xl font-black text-slate-900">Explore Bangladesh Locations</h3>
+                    <p className="text-xs text-slate-500">Manage cities and resorts displayed in the Explore Bangladesh slider right above Top Recommended Hotels.</p>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={addExploreDestination}
+                      className="flex items-center gap-1.5 px-4 py-2 bg-slate-900 hover:bg-blue-600 text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer"
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>Add Location</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={saveAllExploreDestinations}
+                      disabled={isSaving}
+                      className="flex items-center gap-1.5 px-5 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-blue-500/20 cursor-pointer"
+                    >
+                      <Save className="w-4 h-4" />
+                      <span>{isSaving ? 'Saving...' : 'Save All Locations'}</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {localExploreDestinations.map((dest, index) => (
+                    <div
+                      key={dest.id}
+                      className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs space-y-3"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+                          Location #{index + 1}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => deleteExploreDestination(dest.id)}
+                          className="text-slate-400 hover:text-red-600 p-1 rounded-lg transition-colors cursor-pointer"
+                          title="Delete location"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+
+                      {/* Image Preview + Direct Photo Upload */}
+                      <div className="space-y-2">
+                        <label className="text-[10px] font-bold uppercase text-slate-400 block">Location Photo</label>
+                        {dest.imageUrl && (
+                          <div className="relative w-full h-44 rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
+                            <img
+                              src={dest.imageUrl}
+                              alt={dest.name}
+                              className="w-full h-full object-cover"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setLocalExploreDestinations(localExploreDestinations.map(d => d.id === dest.id ? { ...d, imageUrl: '' } : d));
+                              }}
+                              className="absolute top-2 right-2 bg-red-500 text-white p-1.5 rounded-lg hover:bg-red-600 transition-colors shadow-sm cursor-pointer"
+                              title="Remove Photo"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        )}
+
+                        <label
+                          className={`flex items-center justify-center gap-2 px-4 py-2.5 border-2 border-dashed ${
+                            uploadingExploreId === dest.id
+                              ? 'border-blue-300 bg-blue-50 text-blue-600'
+                              : 'border-slate-300 hover:border-blue-400 bg-slate-50 hover:bg-blue-50/50 text-slate-600 hover:text-blue-700'
+                          } rounded-xl cursor-pointer transition-all`}
+                        >
+                          {uploadingExploreId === dest.id ? (
+                            <>
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                              <span className="text-xs font-bold">Uploading &amp; Optimizing Photo...</span>
+                            </>
+                          ) : (
+                            <>
+                              <Upload className="w-4 h-4" />
+                              <span className="text-xs font-bold">
+                                {dest.imageUrl ? 'Change Location Photo (Upload)' : 'Upload Location Photo'}
+                              </span>
+                            </>
+                          )}
+                          <input
+                            type="file"
+                            className="hidden"
+                            accept="image/*"
+                            disabled={uploadingExploreId === dest.id}
+                            onChange={async (e) => {
+                              const file = e.target.files?.[0];
+                              if (!file) return;
+                              setUploadingExploreId(dest.id);
+                              try {
+                                const cloudName = localConfig.cloudinaryConfig?.cloudName || 'lbbij0gf';
+                                const uploadPreset = localConfig.cloudinaryConfig?.uploadPreset || 'euro_docs';
+                                const result = await uploadFileToCloudinary(file, cloudName, uploadPreset, 'explore');
+                                setLocalExploreDestinations(prev =>
+                                  prev.map(d => d.id === dest.id ? { ...d, imageUrl: result.secure_url } : d)
+                                );
+                                showNotification(`Photo uploaded for "${dest.name}"! Click "Save All Locations" to publish.`);
+                              } catch (error: any) {
+                                console.error('Explore photo upload failed:', error);
+                                alert(`Upload failed: ${error.message}`);
+                              } finally {
+                                setUploadingExploreId(null);
+                                e.target.value = '';
+                              }
+                            }}
+                          />
+                        </label>
+
+                        <input
+                          type="text"
+                          value={dest.imageUrl || ''}
+                          onChange={(e) => {
+                            setLocalExploreDestinations(localExploreDestinations.map(d => d.id === dest.id ? { ...d, imageUrl: e.target.value } : d));
+                          }}
+                          placeholder="Or paste Image URL (https://...)"
+                          className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-[11px] font-medium text-slate-800 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="text-[10px] font-bold uppercase text-slate-400">Location Name</label>
+                          <input
+                            type="text"
+                            value={dest.name}
+                            placeholder="e.g. Cox's Bazar, Sylhet"
+                            onChange={(e) => {
+                              setLocalExploreDestinations(localExploreDestinations.map(d => d.id === dest.id ? { ...d, name: e.target.value } : d));
+                            }}
+                            className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[10px] font-bold uppercase text-slate-400">Subtitle Text</label>
+                          <input
+                            type="text"
+                            value={dest.subtitle}
+                            placeholder="e.g. 97 Hotels Available"
+                            onChange={(e) => {
+                              setLocalExploreDestinations(localExploreDestinations.map(d => d.id === dest.id ? { ...d, subtitle: e.target.value } : d));
+                            }}
+                            className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none"
+                          />
+                        </div>
                       </div>
                     </div>
                   ))}

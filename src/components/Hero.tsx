@@ -3,24 +3,33 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { motion } from 'framer-motion';
-import { ArrowRight, Plane } from 'lucide-react';
+import { ArrowRight, Plane, Globe, Hotel, Clock } from 'lucide-react';
+import { optimizeCloudinaryUrl } from '../utils/cloudinary';
 
 interface HeroProps {
   title: string;
   subtitle: string;
   heroBannerUrl?: string;
-  onRequestService: () => void;
+  onRequestService: (serviceId?: string) => void;
   onTalkToUs: () => void;
 }
 
 export default function Hero({ title, subtitle, heroBannerUrl, onRequestService, onTalkToUs }: HeroProps) {
-  // Fallback to the default image if no URL is provided in config
-  const bgImage = heroBannerUrl || "https://res.cloudinary.com/lbbij0gf/image/upload/v1789362853/ChatGPT_Image_Sep_14_2026_11_12_39_AM.png";
+  const rawBg = heroBannerUrl || "https://res.cloudinary.com/lbbij0gf/image/upload/v1789362853/ChatGPT_Image_Sep_14_2026_11_12_39_AM.png";
+  const bgImage = optimizeCloudinaryUrl(rawBg, 1200);
+
+  const scrollToHotels = () => {
+    const el = document.getElementById('best-hotels');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth' });
+    } else {
+      onRequestService('7');
+    }
+  };
 
   return (
-    <section className="relative min-h-[calc(100vh-64px)] md:min-h-[600px] overflow-hidden flex items-center pt-16 lg:pt-20">
-      {/* Background Banner Image with Overlay */}
+    <section className="relative min-h-[auto] sm:min-h-[580px] overflow-hidden flex items-center pt-16 lg:pt-20 bg-slate-950">
+      {/* Background Banner Image with Measured Contrast Scrim */}
       <div className="absolute inset-0">
         <img 
           src={bgImage} 
@@ -28,63 +37,100 @@ export default function Hero({ title, subtitle, heroBannerUrl, onRequestService,
           fetchPriority="high"
           loading="eager"
           decoding="async"
-          className="w-full h-full object-cover"
+          referrerPolicy="no-referrer"
+          className="w-full h-full object-contain sm:object-cover bg-slate-950"
         />
-        {/* Gradient Overlay for Text Readability */}
-        <div className="absolute inset-0 bg-gradient-to-r from-blue-950/90 via-blue-950/60 to-transparent"></div>
-        <div className="absolute inset-0 bg-blue-950/20"></div>
+        <div className="absolute inset-0 bg-gradient-to-r from-slate-950/92 via-slate-950/75 to-slate-950/40"></div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-12 relative z-10 w-full flex flex-col lg:flex-row items-center gap-8 lg:gap-12 py-10 lg:py-20">
-        <motion.div
-          initial={{ opacity: 0, x: -20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.6 }}
-          className="lg:w-2/3"
-        >
-          <span className="inline-block px-4 py-1.5 bg-blue-600/30 text-blue-300 text-[10px] font-black uppercase tracking-widest rounded-full border border-blue-500/30 mb-4 sm:mb-6">
-            Premier Visa & Travel Consultancy
-          </span>
-          <h1 className="text-4xl sm:text-6xl lg:text-7xl font-black text-white leading-[1.1] mb-6 sm:mb-8 tracking-tighter">
-            Global Reach, <br className="hidden sm:block" /><span className="text-blue-500 italic">Local Expertise.</span>
-          </h1>
-          <p className="text-blue-100/90 text-lg sm:text-xl max-w-lg mb-8 sm:mb-10 leading-relaxed font-medium">
-            {subtitle}
-          </p>
-          <div className="flex flex-row gap-4">
-            <button
-              onClick={onRequestService}
-              className="inline-flex flex-1 sm:flex-none items-center justify-center gap-2 px-4 sm:px-10 py-3 sm:py-5 text-sm sm:text-lg font-black text-white bg-blue-600 rounded-2xl hover:bg-blue-700 shadow-2xl shadow-blue-900/40 transition-all hover:scale-[1.02] active:scale-95 whitespace-nowrap"
-            >
-              Request Service
-              <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5" />
-            </button>
-            <button
-              onClick={onTalkToUs}
-              className="inline-flex flex-1 sm:flex-none items-center justify-center gap-2 px-4 sm:px-10 py-3 sm:py-5 text-sm sm:text-lg font-black text-blue-100 border-2 border-white/20 rounded-2xl hover:bg-white/10 transition-all active:scale-95 whitespace-nowrap"
-            >
-              Talk With Us
-            </button>
-          </div>
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.6, delay: 0.2 }}
-          className="lg:w-1/3 w-full"
-        >
-          <div className="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20 text-white w-full">
-            <div className="text-xs uppercase tracking-widest opacity-60 mb-3 font-bold">Fastest Processing</div>
-            <div className="text-2xl font-mono mb-4">EURO-EXP <span className="text-green-400 text-sm ml-2 font-sans font-bold">● Active</span></div>
-            <div className="space-y-4">
-              <div className="h-1.5 bg-white/20 rounded-full overflow-hidden">
-                <div className="w-3/4 h-full bg-blue-400"></div>
-              </div>
-              <p className="text-xs opacity-70">98% Success rate in Worldwide Visit Visa applications this month.</p>
+      <div className="max-w-7xl mx-auto px-4 sm:px-12 relative z-10 w-full flex flex-col gap-6 lg:gap-12 py-7 sm:py-16 lg:py-20">
+        <div className="flex flex-col lg:flex-row items-center gap-6 lg:gap-12 w-full">
+          <div className="lg:w-2/3 w-full">
+            <p className="text-blue-300 text-[11px] sm:text-xs font-semibold tracking-wide mb-2.5 sm:mb-4">
+              Premier Visa &amp; Travel Consultancy · Bangladesh
+            </p>
+            <h1 className="text-2xl sm:text-5xl lg:text-6xl font-extrabold text-white leading-[1.12] mb-3 sm:mb-6 tracking-tight text-balance max-w-2xl">
+              Global Reach, <span className="text-blue-400">Local Expertise.</span>
+            </h1>
+            <p className="text-slate-200/90 text-xs sm:text-lg max-w-lg mb-5 sm:mb-8 leading-relaxed font-normal">
+              {subtitle}
+            </p>
+            <div className="flex flex-row gap-2.5 sm:gap-3.5">
+              <button
+                type="button"
+                onClick={() => onRequestService()}
+                className="inline-flex flex-1 sm:flex-none items-center justify-center gap-2 px-4 sm:px-7 py-2.5 sm:py-3.5 text-xs sm:text-base font-semibold text-white bg-blue-600 rounded-xl hover:bg-blue-700 transition-colors duration-150 active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <span>Request Service</span>
+                <ArrowRight className="w-4 h-4 shrink-0" />
+              </button>
+              <button
+                type="button"
+                onClick={onTalkToUs}
+                className="inline-flex flex-1 sm:flex-none items-center justify-center gap-2 px-4 sm:px-7 py-2.5 sm:py-3.5 text-xs sm:text-base font-semibold text-white bg-white/10 hover:bg-white/20 border border-white/25 rounded-xl transition-colors duration-150 active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                Talk With Us
+              </button>
             </div>
           </div>
-        </motion.div>
+
+          {/* Express Desk Quick Shortcuts Card - Shown on desktop in grid or below on mobile */}
+          <div className="hidden lg:block lg:w-1/3 w-full">
+            <div className="bg-slate-950/70 backdrop-blur-md rounded-2xl p-4 sm:p-6 border border-white/15 text-white w-full">
+              <div className="flex items-center justify-between border-b border-white/10 pb-3 mb-3">
+                <div>
+                  <h2 className="text-xs sm:text-sm font-bold text-white tracking-tight">Express Travel Desk</h2>
+                  <p className="text-[11px] text-slate-300 mt-0.5">Direct service shortcuts</p>
+                </div>
+                <span className="text-[11px] font-mono tabular-nums text-blue-300">98.5% Approval</span>
+              </div>
+
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  onClick={() => onRequestService('1')}
+                  className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 transition-colors duration-150 text-left cursor-pointer"
+                >
+                  <span className="flex items-center gap-2.5 text-xs font-medium text-slate-100">
+                    <Globe className="w-4 h-4 text-blue-400 shrink-0" />
+                    Worldwide &amp; Schengen Visas
+                  </span>
+                  <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => onRequestService('8')}
+                  className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 transition-colors duration-150 text-left cursor-pointer"
+                >
+                  <span className="flex items-center gap-2.5 text-xs font-medium text-slate-100">
+                    <Plane className="w-4 h-4 text-blue-400 shrink-0" />
+                    International Air Ticketing
+                  </span>
+                  <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={scrollToHotels}
+                  className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 transition-colors duration-150 text-left cursor-pointer"
+                >
+                  <span className="flex items-center gap-2.5 text-xs font-medium text-slate-100">
+                    <Hotel className="w-4 h-4 text-blue-400 shrink-0" />
+                    Best Hotel &amp; Resort Deals
+                  </span>
+                  <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                </button>
+              </div>
+
+              <div className="mt-3 pt-3 border-t border-white/10 flex items-center gap-2 text-[11px] text-slate-300 tabular-nums">
+                <Clock className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                <span>Open Daily 09:00 – 21:00 · Bahubal, Hobiganj</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
       </div>
     </section>
   );

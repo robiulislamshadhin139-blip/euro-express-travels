@@ -14,7 +14,7 @@ export default function FAQ({ faqs = INITIAL_FAQS, config }: FAQProps) {
   const activeFaqs = faqs && faqs.length > 0 ? faqs : INITIAL_FAQS;
 
   return (
-    <section id="faq" className="py-24 bg-white">
+    <section id="faq" className="pt-24 pb-16 sm:pt-32 sm:pb-24 bg-white">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-16 space-y-3">
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-50 text-blue-700 text-xs font-black uppercase tracking-wider">

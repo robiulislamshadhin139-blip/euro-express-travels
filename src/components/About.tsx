@@ -48,7 +48,7 @@ export default function About({ config }: AboutProps) {
   return (
     <div className="bg-white">
       {/* Top Banner */}
-      <div className="bg-slate-900 text-white py-16 px-4 sm:px-6 lg:px-8 text-center relative overflow-hidden">
+      <div className="bg-slate-900 text-white pt-24 pb-16 sm:pt-32 sm:pb-20 px-4 sm:px-6 lg:px-8 text-center relative overflow-hidden">
         <div className="max-w-4xl mx-auto space-y-4">
           <span className="text-xs font-bold uppercase tracking-widest text-blue-400">Discover Our Story</span>
           <h1 className="text-4xl sm:text-5xl font-black text-white">{about.title || 'About Euro Express Travels'}</h1>

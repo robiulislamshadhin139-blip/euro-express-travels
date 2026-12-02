@@ -1,47 +1,60 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    
+
+    // অ্যাডমিন ভেরিফিকেশন হেল্পার ফাংশন
     function isAdmin() {
-      let email = request.auth.token.email;
+      let email = request.auth != null ? request.auth.token.email : '';
       let config = get(/databases/$(database)/documents/settings/config);
-      let adminEmails = config != null ? config.data.get('adminEmails', []) : [];
-      
+      let dynamicAdminEmails = (config != null && config.data != null && 'adminEmails' in config.data) 
+        ? config.data.adminEmails 
+        : [];
+
       return request.auth != null && (
-        email == 'hellofingenix@gmail.com' ||
-        email == 'taslimaakterr469@gmail.com' ||
-        email == 'taslimaakter2904@gmail.com' ||
-        email == 'euroexpresstravels65@gmail.com' ||
-        email == 'robiulshadhin139@gmail.com' ||
-        email in adminEmails
+        email in [
+          'taslimaakter2904@gmail.com',
+          'hellofingenix@gmail.com',
+          'euroexpresstravels65@gmail.com',
+          'taslimaakterr469@gmail.com',
+          'robiulshadhin139@gmail.com'
+        ] ||
+        email in dynamicAdminEmails ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
       );
     }
-    
-    match /settings/{document=**} {
+
+    // ১. ওয়েবসাইট সেটিংস, ব্যানার ও সব ডেস্টিনেশন/হোটেল (Settings, Hotels, Destinations, Explore BD)
+    match /settings/{docId} {
       allow read: if true;
       allow write: if isAdmin();
     }
-    
-    match /services/{document=**} {
+
+    // ২. সার্ভিস সমূহ (Services List)
+    match /services/{serviceId} {
       allow read: if true;
       allow write: if isAdmin();
     }
-    
-    match /team/{document=**} {
+
+    // ৩. টিম মেম্বার (Our Team / Consultants)
+    match /team/{memberId} {
       allow read: if true;
       allow write: if isAdmin();
     }
-    
-    match /faqs/{document=**} {
+
+    // ৪. সাধারণ জিজ্ঞাসা ও প্রশ্নোত্তর (FAQ Items)
+    match /faqs/{faqId} {
       allow read: if true;
       allow write: if isAdmin();
     }
-    
-    match /reviews/{document=**} {
+
+    // ৫. ক্লায়েন্ট রিভিউ (Client Reviews)
+    match /reviews/{reviewId} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow create: if true;
+      allow update, delete: if isAdmin();
     }
-    
+
+    // ৬. সার্ভিস রিকোয়েস্ট ও ইনকোয়ারি (Request Service / Inquiries)
     match /inquiries/{inquiryId} {
       allow create: if true; 
       allow read: if isAdmin() || (
@@ -53,10 +66,23 @@ service cloud.firestore {
       );
       allow update, delete: if isAdmin();
     }
-    
-    match /documents/{documentId} {
+
+    // ৭. ইউজার অ্যাকাউন্ট ও প্রোফাইল (User Profiles)
+    match /users/{userId} {
+      allow read, write: if (request.auth != null && request.auth.uid == userId) || isAdmin();
+    }
+
+    // ৮. অ্যাডমিন তালিকা (Admins Collection)
+    match /admins/{adminId} {
       allow read, write: if isAdmin();
+    }
+
+    // ৯. কনফিডেনশিয়াল ডকুমেন্ট ভল্ট (Admin Document Vault)
+    match /documents/{docId} {
+      allow read: if isAdmin() || (request.auth != null && resource.data.userId == request.auth.uid);
+      allow write: if isAdmin();
     }
   }
 }
+
 

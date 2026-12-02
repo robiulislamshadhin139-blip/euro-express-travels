@@ -1,4 +1,8 @@
-import { motion } from 'framer-motion';
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 import { Star, BadgeCheck, ChevronRight, ChevronLeft } from 'lucide-react';
 import { Review } from '../types';
 import { useRef, useState, useEffect } from 'react';
@@ -86,35 +90,34 @@ export default function Reviews({ reviews }: ReviewsProps) {
   const numReviews = googleStats ? googleStats.total : (displayReviews.length || 0);
 
   return (
-    <section className="py-24 bg-white overflow-hidden">
+    <section className="py-10 sm:py-24 bg-white overflow-hidden">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Top Header Block - Static Google Design */}
-        <div className="mb-10 max-w-5xl mx-auto">
+        <div className="mb-6 sm:mb-10 max-w-5xl mx-auto">
           {/* Tabs Area */}
-          <div className="flex items-center gap-8 border-b border-slate-200 pb-4 mb-8">
-             <div className="flex items-center gap-2 border-b-2 border-[#C89B7B] pb-4 -mb-[18px]">
-                <GoogleLogo size={20} />
-                <span className="font-bold text-slate-800 text-sm sm:text-base">Google Reviews</span>
+          <div className="flex items-center gap-6 sm:gap-8 border-b border-slate-200 pb-3 sm:pb-4 mb-4 sm:mb-8">
+             <div className="flex items-center gap-2 border-b-2 border-[#C89B7B] pb-3 sm:pb-4 -mb-[13px] sm:-mb-[18px]">
+                <GoogleLogo size={18} />
+                <span className="font-bold text-slate-800 text-xs sm:text-base">Google Reviews</span>
              </div>
-
           </div>
           
           {/* Summary Container */}
-          <div className="bg-[#F8F9FA] rounded-xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+          <div className="bg-[#F8F9FA] rounded-xl p-4 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6">
             <div>
-              <div className="flex items-center gap-2 mb-2">
-                <GoogleLogo size={28} />
-                <span className="text-xl sm:text-2xl font-semibold text-slate-900 tracking-tight">Reviews</span>
+              <div className="flex items-center gap-2 mb-1.5 sm:mb-2">
+                <GoogleLogo size={24} />
+                <span className="text-lg sm:text-2xl font-semibold text-slate-900 tracking-tight">Reviews</span>
               </div>
-              <div className="flex items-center gap-3">
-                <span className="text-2xl sm:text-3xl font-bold text-slate-900">{avgRating}</span>
-                <div className="flex gap-1">
+              <div className="flex items-center gap-2.5 sm:gap-3">
+                <span className="text-xl sm:text-3xl font-bold text-slate-900">{avgRating}</span>
+                <div className="flex gap-0.5 sm:gap-1">
                   {[...Array(5)].map((_, i) => (
-                    <Star key={i} className={`w-5 h-5 sm:w-6 sm:h-6 ${i < Math.round(Number(avgRating)) ? 'fill-[#005149] text-[#005149]' : 'fill-slate-300 text-slate-300'}`} />
+                    <Star key={i} className={`w-4 h-4 sm:w-6 sm:h-6 ${i < Math.round(Number(avgRating)) ? 'fill-[#005149] text-[#005149]' : 'fill-slate-300 text-slate-300'}`} />
                   ))}
                 </div>
-                <span className="text-slate-500 font-medium text-sm">({numReviews})</span>
+                <span className="text-slate-500 font-medium text-xs sm:text-sm">({numReviews})</span>
               </div>
             </div>
             
@@ -122,7 +125,7 @@ export default function Reviews({ reviews }: ReviewsProps) {
               href="https://share.google/k8aE75VgEgJd2w028"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center px-6 py-3 bg-[#C89B7B] hover:bg-[#B3886A] text-white text-sm font-semibold rounded-full transition-colors w-full sm:w-auto flex-shrink-0"
+              className="inline-flex items-center justify-center px-4 sm:px-6 py-2.5 sm:py-3 bg-[#C89B7B] hover:bg-[#B3886A] text-white text-xs sm:text-sm font-semibold rounded-full transition-colors w-full sm:w-auto flex-shrink-0"
             >
               Review us on Google
             </a>
@@ -142,7 +145,7 @@ export default function Reviews({ reviews }: ReviewsProps) {
           <div 
             ref={scrollRef}
             onScroll={handleScroll}
-            className="flex gap-6 overflow-x-auto snap-x snap-mandatory pb-8 pt-4 px-2 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+            className="flex gap-4 sm:gap-6 overflow-x-auto snap-x snap-mandatory pb-6 sm:pb-8 pt-2 sm:pt-4 px-1 sm:px-2 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
           >
             {displayReviews.map((review, index) => {
               const initial = review.name.charAt(0).toUpperCase();
@@ -150,52 +153,43 @@ export default function Reviews({ reviews }: ReviewsProps) {
               const bgColor = colors[index % colors.length];
 
               return (
-                <motion.div
+                <div
                   key={review.id}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: index * 0.1 }}
-                  className="snap-start flex-shrink-0 w-[300px] sm:w-[320px] p-6 rounded-xl bg-[#F8F9FA] flex flex-col hover:shadow-md transition-shadow"
+                  className="snap-start flex-shrink-0 w-[240px] sm:w-[320px] p-4 sm:p-6 rounded-xl bg-[#F8F9FA] flex flex-col hover:shadow-md transition-shadow"
                 >
-                  <div className="flex items-center gap-4 mb-4">
+                  <div className="flex items-center gap-3 sm:gap-4 mb-3 sm:mb-4">
                     <div className="relative">
-                      <div className={`w-11 h-11 rounded-full ${bgColor} text-white flex items-center justify-center font-bold text-lg`}>
+                      <div className={`w-9 h-9 sm:w-11 sm:h-11 rounded-full ${bgColor} text-white flex items-center justify-center font-bold text-xs sm:text-lg`}>
                         {initial}
                       </div>
                       <div className="absolute -bottom-1 -right-1 bg-white rounded-full p-[2px] shadow-sm">
-                        <GoogleLogo size={14} />
+                        <GoogleLogo size={12} />
                       </div>
                     </div>
                     <div>
                       <div className="flex items-center gap-1.5">
-                        <h4 className="font-bold text-slate-900 text-[15px]">{review.name}</h4>
-                        <BadgeCheck className="w-3.5 h-3.5 text-[#C89B7B]" />
+                        <h4 className="font-bold text-slate-900 text-xs sm:text-[15px]">{review.name}</h4>
+                        <BadgeCheck className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#C89B7B]" />
                       </div>
-                      <p className="text-xs text-slate-500">{review.date}</p>
+                      <p className="text-[10px] sm:text-xs text-slate-500">{review.date}</p>
                     </div>
                   </div>
                   
-                  <div className="flex gap-[2px] mb-3">
+                  <div className="flex gap-[2px] mb-2 sm:mb-3">
                     {[...Array(5)].map((_, i) => (
                       <Star 
                         key={i} 
-                        className={`w-4 h-4 ${i < review.rating ? 'fill-[#005149] text-[#005149]' : 'fill-slate-300 text-slate-300'}`} 
+                        className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${i < review.rating ? 'fill-[#005149] text-[#005149]' : 'fill-slate-300 text-slate-300'}`} 
                       />
                     ))}
                   </div>
                   
                   <div className="flex-1">
-                    <p className="text-slate-700 text-sm leading-[1.6] mb-2">
+                    <p className="text-slate-700 text-xs sm:text-sm leading-[1.5] sm:leading-[1.6] mb-2 line-clamp-4">
                       {review.comment}
                     </p>
-                    {review.comment.length > 150 && (
-                      <button className="text-[#C89B7B] hover:text-[#B3886A] text-sm font-medium transition-colors">
-                        Read more
-                      </button>
-                    )}
                   </div>
-                </motion.div>
+                </div>
               );
             })}
           </div>
@@ -209,14 +203,14 @@ export default function Reviews({ reviews }: ReviewsProps) {
           </button>
           
           {/* Pagination dots (Dynamic) */}
-          <div className="flex justify-center gap-2 mt-2">
+          <div className="flex justify-center gap-1.5 sm:gap-2 mt-1 sm:mt-2">
             {displayReviews.map((_, index) => (
               <button
                 key={index}
                 onClick={() => scrollToDot(index)}
-                className={`w-2 h-2 rounded-full transition-all ${
+                className={`w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full transition-all ${
                   index === activeIndex 
-                    ? 'bg-[#005149] w-4' 
+                    ? 'bg-[#005149] w-3 sm:w-4' 
                     : 'bg-slate-300 hover:bg-slate-400'
                 }`}
                 aria-label={`Go to slide ${index + 1}`}

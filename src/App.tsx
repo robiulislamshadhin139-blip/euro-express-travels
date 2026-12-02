@@ -7,10 +7,15 @@ import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { Routes, Route, useLocation } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
+import TrustStrip from './components/TrustStrip';
+import PopularDestinations from './components/PopularDestinations';
 import Services from './components/Services';
+import ExploreBangladesh from './components/ExploreBangladesh';
+import BestHotels from './components/BestHotels';
 import Reviews from './components/Reviews';
 import Footer from './components/Footer';
 import SEO from './components/SEO';
+import { Globe, Plane, Hotel, Clock, ArrowRight } from 'lucide-react';
 import { 
   INITIAL_CONFIG, INITIAL_SERVICES, INITIAL_REVIEWS, INITIAL_TEAM, INITIAL_FAQS,
   Service, SiteConfig, Review, TeamMember, FAQItem 
@@ -72,6 +77,7 @@ export default function App() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isUserProfileOpen, setIsUserProfileOpen] = useState(false);
   const [selectedServiceId, setSelectedServiceId] = useState<string | undefined>();
+  const [initialModalMessage, setInitialModalMessage] = useState<string | undefined>();
   const [isTalkToUs, setIsTalkToUs] = useState(false);
   const [loading, setLoading] = useState(false);
   const [user, setUser] = useState<User | null>(null);
@@ -305,12 +311,29 @@ export default function App() {
 
   const handleRequestService = (serviceId?: string) => {
     setSelectedServiceId(serviceId);
+    setInitialModalMessage(undefined);
+    setIsTalkToUs(false);
+    setIsModalOpen(true);
+  };
+
+  const handleBookHotel = (hotelName: string, location: string) => {
+    const hotelService = services.find((s) => s.title.toLowerCase().includes('hotel'));
+    setSelectedServiceId(hotelService?.id || '7');
+    setInitialModalMessage(`I would like to inquire about booking ${hotelName} (${location}). Please share available dates and best rates.`);
+    setIsTalkToUs(false);
+    setIsModalOpen(true);
+  };
+
+  const handleSelectDestination = (destination: string, serviceId: string) => {
+    setSelectedServiceId(serviceId);
+    setInitialModalMessage(`I am interested in visa/travel assistance for ${destination}. Please let me know the required documents and timeline.`);
     setIsTalkToUs(false);
     setIsModalOpen(true);
   };
 
   const handleTalkToUs = () => {
     setSelectedServiceId(undefined);
+    setInitialModalMessage(undefined);
     setIsTalkToUs(true);
     setIsModalOpen(true);
   };
@@ -336,8 +359,75 @@ export default function App() {
                   title={config.heroTitle} 
                   subtitle={config.heroSubtitle} 
                   heroBannerUrl={config.heroBannerUrl}
-                  onRequestService={() => handleRequestService()}
+                  onRequestService={(serviceId) => handleRequestService(serviceId)}
                   onTalkToUs={handleTalkToUs}
+                />
+
+                {/* Mobile Express Travel Desk positioned completely outside the banner */}
+                <div className="block lg:hidden w-full px-4 -mt-3 mb-6 relative z-20">
+                  <div className="bg-slate-900/95 backdrop-blur-md rounded-2xl p-4 border border-slate-800 text-white shadow-xl">
+                    <div className="flex items-center justify-between border-b border-slate-800 pb-2.5 mb-2.5">
+                      <div>
+                        <h2 className="text-xs font-bold text-white tracking-tight">Express Travel Desk</h2>
+                        <p className="text-[10px] text-slate-400 mt-0.5">Direct service shortcuts</p>
+                      </div>
+                      <span className="text-[10px] font-mono tabular-nums text-blue-400">98.5% Approval</span>
+                    </div>
+
+                    <div className="space-y-2">
+                      <button
+                        type="button"
+                        onClick={() => handleRequestService('1')}
+                        className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/60 transition-colors text-left cursor-pointer"
+                      >
+                        <span className="flex items-center gap-2 text-xs font-medium text-slate-100">
+                          <Globe className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                          Worldwide &amp; Schengen Visas
+                        </span>
+                        <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleRequestService('8')}
+                        className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/60 transition-colors text-left cursor-pointer"
+                      >
+                        <span className="flex items-center gap-2 text-xs font-medium text-slate-100">
+                          <Plane className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                          International Air Ticketing
+                        </span>
+                        <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const el = document.getElementById('best-hotels');
+                          if (el) el.scrollIntoView({ behavior: 'smooth' });
+                          else handleRequestService('7');
+                        }}
+                        className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/60 transition-colors text-left cursor-pointer"
+                      >
+                        <span className="flex items-center gap-2 text-xs font-medium text-slate-100">
+                          <Hotel className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                          Best Hotel &amp; Resort Deals
+                        </span>
+                        <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      </button>
+                    </div>
+
+                    <div className="mt-2.5 pt-2.5 border-t border-slate-800 flex items-center gap-1.5 text-[10px] text-slate-400 tabular-nums">
+                      <Clock className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                      <span>Open Daily 09:00 – 21:00 · Bahubal, Hobiganj</span>
+                    </div>
+                  </div>
+                </div>
+
+                <TrustStrip onSelectDestination={handleSelectDestination} />
+
+                <PopularDestinations
+                  destinations={config.destinations}
+                  onSelectDestination={(destName) => handleSelectDestination(destName, '1')}
                 />
                 
                 <Services 
@@ -347,15 +437,23 @@ export default function App() {
                   onPreviewService={setPreviewService}
                 />
 
-                <div className="bg-blue-600 py-12">
-                  <div className="max-w-7xl mx-auto px-4 sm:px-12 flex flex-col md:flex-row items-center justify-between gap-8">
+                <ExploreBangladesh
+                  exploreDestinations={config.exploreDestinations}
+                  onSelectDestination={(destName) => handleSelectDestination(destName, '7')}
+                />
+
+                <BestHotels hotels={config.hotels} onBookHotel={handleBookHotel} />
+
+                <div className="bg-slate-900 py-10 sm:py-12 border-t border-slate-800">
+                  <div className="max-w-7xl mx-auto px-4 sm:px-12 flex flex-col md:flex-row items-center justify-between gap-6">
                     <div className="text-center md:text-left">
-                      <h3 className="text-2xl font-black text-white mb-2">Need Help? Talk to Us</h3>
-                      <p className="text-blue-100 font-medium">Have a question or need assistance? Tell us what you need and our team will contact you.</p>
+                      <h3 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight mb-1.5">Need Help Planning Your Trip or Visa?</h3>
+                      <p className="text-slate-300 text-sm sm:text-base font-normal">Tell us your destination and travel dates — our team will guide you step by step.</p>
                     </div>
                     <button 
+                      type="button"
                       onClick={handleTalkToUs}
-                      className="px-10 py-4 bg-white text-blue-600 font-black rounded-xl hover:bg-blue-50 transition-all shadow-xl shadow-blue-900/20 active:scale-95 cursor-pointer"
+                      className="px-7 py-3.5 bg-blue-600 text-white font-semibold text-sm sm:text-base rounded-xl hover:bg-blue-700 transition-colors duration-150 active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       Talk to Us
                     </button>
@@ -425,29 +523,29 @@ export default function App() {
 
       <Footer config={config} user={user} onAdminClick={() => setIsAdminOpen(true)} />
 
-      {/* Floating AI Assistant Button (Positioned at bottom right with bounce animation) */}
+      {/* Floating AI Assistant Button */}
       {!isAIAssistantOpen && (
         <button
           id="ai-assistant-floating-btn"
+          type="button"
           onClick={() => setIsAIAssistantOpen(true)}
           onMouseEnter={() => {
-            // Intelligent prefetch on hover
             import('./components/AIAssistantModal');
           }}
-          className="fixed bottom-20 md:bottom-8 right-6 z-40 bg-gradient-to-tr from-blue-700 via-indigo-600 to-blue-500 text-white p-1 rounded-full shadow-2xl hover:scale-110 active:scale-95 transition-all animate-bounce flex items-center justify-center group cursor-pointer border-2 border-white ring-4 ring-blue-500/30 hover:ring-blue-400/60"
+          className="fixed bottom-18 md:bottom-7 right-4 sm:right-6 z-40 bg-blue-700 hover:bg-blue-800 text-white p-1 rounded-full shadow-lg hover:shadow-xl active:scale-95 transition-all duration-150 flex items-center justify-center group cursor-pointer border-2 border-white"
           title="Ask AI Assistant • Visa & Travel Guide"
         >
-          <div className="relative w-12 h-12 md:w-14 md:h-14 rounded-full overflow-hidden flex items-center justify-center bg-slate-900">
+          <div className="relative w-11 h-11 md:w-12 md:h-12 rounded-full overflow-hidden flex items-center justify-center bg-slate-900">
             <img 
               src="https://res.cloudinary.com/lbbij0gf/image/upload/v1789533394/ChatGPT_Image_Sep_16_2026_10_36_17_AM.png" 
               alt="Euro Express AI Assistant" 
               loading="lazy"
               decoding="async"
-              className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover"
             />
-            <span className="absolute top-0.5 right-0.5 w-3.5 h-3.5 bg-emerald-400 border-2 border-white rounded-full animate-pulse" />
           </div>
-          <span className="max-w-0 overflow-hidden group-hover:max-w-xs group-hover:mx-2.5 transition-all duration-500 font-bold whitespace-nowrap hidden md:block text-xs text-white">
+          <span className="max-w-0 overflow-hidden group-hover:max-w-xs group-hover:mx-2.5 transition-all duration-200 font-semibold whitespace-nowrap hidden md:block text-xs text-white">
             AI Assistant
           </span>
         </button>
@@ -482,6 +580,7 @@ export default function App() {
             onClose={() => setIsModalOpen(false)}
             services={services}
             selectedServiceId={selectedServiceId}
+            initialMessage={initialModalMessage}
             isTalkToUs={isTalkToUs}
             user={user}
             onLoginRequired={() => {

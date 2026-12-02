@@ -42,7 +42,7 @@ interface AdminDigitalDashboardProps {
   faqs: FAQItem[];
   config: SiteConfig;
   loadingInquiries: boolean;
-  onNavigateTab: (tab: 'dashboard' | 'inquiries' | 'documents' | 'team' | 'services' | 'about' | 'faqs' | 'config') => void;
+  onNavigateTab: (tab: 'dashboard' | 'inquiries' | 'documents' | 'team' | 'services' | 'hotels' | 'destinations' | 'about' | 'faqs' | 'config') => void;
   onUpdateInquiryStatus: (id: string, newStatus: string) => Promise<void>;
 }
 

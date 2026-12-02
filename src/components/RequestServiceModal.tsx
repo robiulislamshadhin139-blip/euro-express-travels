@@ -11,6 +11,7 @@ interface RequestServiceModalProps {
   onClose: () => void;
   services: Service[];
   selectedServiceId?: string;
+  initialMessage?: string;
   isTalkToUs?: boolean;
   user: User | null;
   onLoginRequired: () => void;
@@ -21,6 +22,7 @@ export default function RequestServiceModal({
   onClose, 
   services, 
   selectedServiceId,
+  initialMessage,
   isTalkToUs,
   user,
   onLoginRequired
@@ -57,11 +59,13 @@ export default function RequestServiceModal({
         mobile: prev.mobile || '',
         email: prev.email || user?.email || '',
         serviceId: selectedServiceId || prev.serviceId || '',
-        message: isTalkToUs ? (prev.message || 'I need help with...') : prev.message
+        message: initialMessage !== undefined
+          ? initialMessage
+          : (isTalkToUs ? (prev.message || 'I need help with...') : prev.message)
       }));
       setIsSuccess(false);
     }
-  }, [isOpen, selectedServiceId, isTalkToUs, user]);
+  }, [isOpen, selectedServiceId, initialMessage, isTalkToUs, user]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
